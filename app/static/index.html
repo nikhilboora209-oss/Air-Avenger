@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Air Avenger — GenAI Winter Smog &amp; Clean-Air Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <circle cx="18" cy="18" r="16" stroke="url(#grad)" stroke-width="2.5"/>
+            <path d="M10 21c2.5-4.5 5.5-7 8-7s5.5 2.5 8 7" stroke="#38bdf8" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M13 25c1.8-2.8 3.6-4 5-4s3.2 1.2 5 4" stroke="#34d399" stroke-width="2.3" stroke-linecap="round"/>
+            <circle cx="18" cy="11" r="2.2" fill="#fbbf24"/>
+            <defs>
+              <linearGradient id="grad" x1="0" y1="0" x2="36" y2="36">
+                <stop stop-color="#38bdf8"/>
+                <stop offset="1" stop-color="#34d399"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <h1>Air Avenger</h1>
+          <p class="subtitle">GenAI Winter Smog Shield for Families &amp; Communities</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <form id="citySearchForm" class="city-search">
+          <input id="cityInput" type="text" value="New Delhi" placeholder="Enter city (e.g. Lahore, Beijing, Krakow)..." aria-label="City name" />
+          <button type="submit" class="btn btn-primary btn-sm">Check Air</button>
+        </form>
+        <button id="audioBriefingBtn" class="btn btn-outline btn-sm" title="Listen to spoken morning smog briefing">
+          <span>&#128266; Morning Briefing</span>
+        </button>
+        <button id="telemetryBtn" class="btn btn-ghost btn-sm" title="Inspect GenAI model routing & cache savings">
+          <span id="aiStatusDot" class="status-dot"></span>
+          <span id="aiStatusText">AI Telemetry</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Quick City Presets -->
+    <div class="city-chips" id="cityChips">
+      <span class="chip-label">Winter Smog Hotspots:</span>
+      <button class="chip active" data-city="New Delhi">New Delhi</button>
+      <button class="chip" data-city="Lahore">Lahore</button>
+      <button class="chip" data-city="Beijing">Beijing</button>
+      <button class="chip" data-city="Salt Lake City">Salt Lake City</button>
+      <button class="chip" data-city="Krakow">Krakow</button>
+      <button class="chip" data-city="London">London</button>
+    </div>
+
+    <!-- Hero Live Smog Radar -->
+    <section class="hero-grid" id="smogRadar">
+      <div class="card aqi-card">
+        <div class="aqi-gauge-wrap">
+          <svg class="aqi-ring" viewBox="0 0 140 140">
+            <circle class="ring-bg" cx="70" cy="70" r="58" />
+            <circle id="aqiRingProgress" class="ring-fg" cx="70" cy="70" r="58" stroke-dasharray="364.4" stroke-dashoffset="120" />
+          </svg>
+          <div class="aqi-center">
+            <span id="aqiValue" class="aqi-num">--</span>
+            <span class="aqi-label">US AQI</span>
+          </div>
+        </div>
+        <div class="aqi-details">
+          <div class="aqi-title-row">
+            <h2 id="cityTitle">Loading...</h2>
+            <span id="aqiSourceBadge" class="badge badge-info">Live</span>
+          </div>
+          <div id="aqiCategoryBadge" class="category-pill">--</div>
+          <div class="metrics-mini-grid">
+            <div class="mini-metric"><span>PM2.5</span><strong id="pm25Val">--</strong></div>
+            <div class="mini-metric"><span>PM10</span><strong id="pm10Val">--</strong></div>
+            <div class="mini-metric"><span>NO&#8322;</span><strong id="no2Val">--</strong></div>
+            <div class="mini-metric"><span>Wind</span><strong id="windVal">--</strong></div>
+            <div class="mini-metric"><span>Temp</span><strong id="tempVal">--</strong></div>
+            <div class="mini-metric"><span>Humidity</span><strong id="humidityVal">--</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card inversion-card">
+        <div class="card-header-row">
+          <h3>Thermal Inversion &amp; Safe Outdoor Windows</h3>
+          <span id="inversionBadge" class="badge badge-warn">--</span>
+        </div>
+        <p id="inversionExplanation" class="muted-text">Analyzing surface boundary layer...</p>
+        <div class="safe-windows-box">
+          <span class="safe-label">Best Windows for Brief Ventilation / Errands:</span>
+          <div id="safeWindowsList" class="safe-pills"></div>
+        </div>
+        <div class="hourly-chart-wrap">
+          <div id="hourlyChart" class="hourly-chart" aria-label="24-hour PM2.5 forecast"></div>
+          <div class="chart-legend">
+            <span><i class="dot dot-safe"></i> Safe Window</span>
+            <span><i class="dot dot-peak"></i> Smog Peak</span>
+            <span class="muted-text">24-hour PM2.5 curve (&micro;g/m&sup3;)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="routine">1. Low-Emission Routine</button>
+      <button class="tab" data-tab="iaq">2. IAQ Hacks &amp; Photo Audit</button>
+      <button class="tab" data-tab="impact">3. Impact Simulator &amp; Swaps</button>
+      <button class="tab" data-tab="coach">4. AI Coach &amp; Community Hub</button>
+      <button class="tab" data-tab="profile">5. Family &amp; Home Profile</button>
+    </nav>
+
+    <!-- TAB 1: Daily Routine -->
+    <section class="tab-panel active" id="tab-routine">
+      <div class="panel-toolbar">
+        <div>
+          <h2 id="routineHeadline">Tailored Daily Smog-Shield Routine</h2>
+          <p id="routineSummary" class="muted-text">Synced to your city's hourly inversion curve and household profile.</p>
+        </div>
+        <div class="toolbar-actions">
+          <label class="toggle-inline">
+            <input type="checkbox" id="deepReasoningRoutine" />
+            <span>Pro Deep Reasoning</span>
+          </label>
+          <button id="regenRoutineBtn" class="btn btn-primary">Regenerate Plan</button>
+        </div>
+      </div>
+      <div class="routine-meta-bar" id="routineMetaBar"></div>
+      <div id="routineGrid" class="routine-grid"></div>
+    </section>
+
+    <!-- TAB 2: IAQ Hacks & Multimodal Photo Audit -->
+    <section class="tab-panel" id="tab-iaq">
+      <div class="split-layout">
+        <div>
+          <div class="section-head">
+            <h3>High-Leverage Indoor Air Quality Hacks</h3>
+            <span id="cadrBadge" class="badge badge-success">Target Bedroom CADR: -- CFM</span>
+          </div>
+          <div id="iaqHacksList" class="stack-list"></div>
+        </div>
+
+        <div class="card vision-card">
+          <div class="card-header-row">
+            <h3>Multimodal Room / Stove / Filter Audit</h3>
+            <span class="badge badge-info">Gemini Vision</span>
+          </div>
+          <p class="muted-text">
+            Upload a photo of a drafty window, kitchen stove/vent, air purifier filter, or outdoor winter haze.
+            Air Avenger diagnoses particle sources and prescribes budget-friendly DIY fixes.
+          </p>
+          <form id="visionForm" class="vision-form">
+            <label class="upload-dropzone" id="uploadDropzone">
+              <input type="file" id="visionFileInput" accept="image/*" hidden />
+              <div id="uploadPlaceholder">
+                <strong>Click or drop a photo here</strong>
+                <span>JPG, PNG, WEBP up to 10 MB</span>
+              </div>
+              <img id="visionPreviewImg" class="vision-preview hidden" alt="Uploaded room preview" />
+            </label>
+            <input type="text" id="visionNote" placeholder="Optional context (e.g., 'bedroom window drafts at night' or 'gas stove area')" />
+            <button type="submit" id="visionSubmitBtn" class="btn btn-primary">Run Vision IAQ Audit</button>
+          </form>
+          <div id="visionResultBox" class="vision-result hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Impact Simulator & Sustainable Swaps -->
+    <section class="tab-panel" id="tab-impact">
+      <div class="impact-layout">
+        <div class="card simulator-controls">
+          <h3>"What If We Switch?" Impact Simulator</h3>
+          <p class="muted-text">Toggle habits and swaps to quantify inhaled PM2.5 reduction and neighborhood emissions avoided.</p>
+
+          <div class="slider-group">
+            <label for="communitySlider">
+              Community Multiplier: <strong id="communityCountLabel">25</strong> neighboring households
+            </label>
+            <input type="range" id="communitySlider" min="1" max="500" value="25" />
+          </div>
+
+          <h4>Indoor Air Protections</h4>
+          <div id="simHackToggles" class="check-grid"></div>
+
+          <h4>Sustainable Low-Emission Swaps</h4>
+          <div id="simSwapToggles" class="check-grid"></div>
+        </div>
+
+        <div class="impact-results-col">
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <span class="kpi-label">Personal Exposure Drop</span>
+              <strong id="kpiExposureDrop" class="kpi-value accent-teal">--%</strong>
+              <span id="kpiDoseCompare" class="kpi-sub">-- &rarr; -- &micro;g/day</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Health Equivalent</span>
+              <strong id="kpiCigsAvoided" class="kpi-value accent-green">--</strong>
+              <span class="kpi-sub">cigarettes/week avoided per person</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Household Emissions Cut</span>
+              <strong id="kpiCo2Saved" class="kpi-value accent-amber">-- kg</strong>
+              <span id="kpiPmSaved" class="kpi-sub">CO&#8322;e/mo &amp; -- g PM2.5/mo</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Community Ripple</span>
+              <strong id="kpiCommunityPm" class="kpi-value accent-sky">-- kg</strong>
+              <span id="kpiCommunityCo2" class="kpi-sub">PM2.5 &amp; -- t CO&#8322;e/mo prevented</span>
+            </div>
+          </div>
+
+          <div class="card impact-narrative-card">
+            <h3>Direct Impact Explanation</h3>
+            <p id="impactNarrative">Select swaps to calculate direct impact.</p>
+            <div id="swapDetailCards" class="swap-detail-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AI Coach & Community Hub -->
+    <section class="tab-panel" id="tab-coach">
+      <div class="coach-grid">
+        <div class="card chat-card">
+          <div class="card-header-row">
+            <div>
+              <h3>Air Avenger Streaming AI Coach</h3>
+              <p class="muted-text">Uses live AQI tools, impact math, or Google Search grounding.</p>
+            </div>
+            <div class="chat-toggles">
+              <label class="toggle-inline">
+                <input type="checkbox" id="chatGroundingToggle" />
+                <span>Search Grounding</span>
+              </label>
+              <label class="toggle-inline">
+                <input type="checkbox" id="chatProToggle" />
+                <span>Pro Reasoning</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="prompt-starters" id="promptStarters">
+            <button class="chip" data-prompt="Is it safe for my kids to walk to school at 8 AM today, and what mask/route reduces exposure?">School run safety?</button>
+            <button class="chip" data-prompt="How do I build a Corsi-Rosenthal box for our bedroom and how much PM2.5 will it remove?">DIY filter math</button>
+            <button class="chip" data-prompt="What are today's latest winter smog advisories and transit restrictions in our city?">Local advisories</button>
+          </div>
+
+          <div id="chatMessages" class="chat-messages">
+            <div class="chat-msg assistant">
+              <div class="msg-bubble">
+                Hello! I'm <strong>Air Avenger</strong>. Ask me anything about navigating today's winter smog—from timing school runs and sealing rooms to calculating exact emissions saved by your household swaps.
+              </div>
+            </div>
+          </div>
+
+          <form id="chatForm" class="chat-input-row">
+            <button type="button" id="voiceInputBtn" class="btn btn-outline btn-icon" title="Speak your question">&#127908;</button>
+            <input id="chatInput" type="text" placeholder="Ask about safe walk times, cooking vents, masks, or community pledges..." required />
+            <button type="submit" id="chatSendBtn" class="btn btn-primary">Send</button>
+          </form>
+        </div>
+
+        <div class="community-col">
+          <div class="card">
+            <h3>Community Action Bulletin Generator</h3>
+            <p class="muted-text">Draft localized alerts and pledges for neighbors, schools, or apartment groups.</p>
+            <div class="inline-form-grid">
+              <select id="bulletinFocus">
+                <option value="elderly_smog_alert">Elderly &amp; Kids Severe Smog Alert</option>
+                <option value="school_run_carpool">School-Gate No-Idling &amp; Carpool Pact</option>
+                <option value="anti_burning_pledge">Zero Leaf/Trash Burning Pledge</option>
+                <option value="apartment_clean_air">Apartment Clean-Air &amp; Safe-Window Guide</option>
+              </select>
+              <select id="bulletinChannel">
+                <option value="whatsapp">WhatsApp / Group Chat</option>
+                <option value="printable_notice">Printable Lobby Notice</option>
+                <option value="email">Community Email</option>
+              </select>
+            </div>
+            <button id="generateBulletinBtn" class="btn btn-primary full-width">Generate Shareable Advisory</button>
+            <div id="bulletinOutputBox" class="bulletin-box hidden">
+              <pre id="bulletinText"></pre>
+              <button id="copyBulletinBtn" class="btn btn-outline btn-sm">Copy Text</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header-row">
+              <h3>Printable Clean-Air Poster Studio</h3>
+              <span class="badge badge-info">Image Gen / SVG</span>
+            </div>
+            <div class="inline-form-grid">
+              <select id="posterTheme">
+                <option value="family_fridge_plan">Family Winter Smog Fridge Plan</option>
+                <option value="corsi_rosenthal_guide">DIY Corsi-Rosenthal Cube Diagram</option>
+              </select>
+              <button id="generatePosterBtn" class="btn btn-secondary">Generate Poster</button>
+            </div>
+            <div id="posterContainer" class="poster-container hidden">
+              <img id="posterImg" alt="Generated clean air infographic poster" />
+              <a id="downloadPosterLink" class="btn btn-outline btn-sm" download="air-avenger-poster.png">Download Poster</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Family & Home Profile -->
+    <section class="tab-panel" id="tab-profile">
+      <div class="card profile-card">
+        <h3>Tailor Air Avenger to Your Family &amp; Home</h3>
+        <p class="muted-text">All routines, CADR sizing, IAQ hacks, and AI responses dynamically adapt to this profile.</p>
+        <form id="profileForm" class="profile-grid">
+          <div class="form-field">
+            <label for="profCity">City</label>
+            <input id="profCity" type="text" value="New Delhi" />
+          </div>
+          <div class="form-field">
+            <label for="profNeighborhood">Neighborhood / Sector</label>
+            <input id="profNeighborhood" type="text" value="Residential Sector" />
+          </div>
+          <div class="form-field">
+            <label for="profSize">Household Size</label>
+            <input id="profSize" type="number" min="1" max="20" value="4" />
+          </div>
+          <div class="form-field">
+            <label for="profLanguage">Preferred Language</label>
+            <select id="profLanguage">
+              <option value="English">English</option>
+              <option value="Hindi">Hindi</option>
+              <option value="Urdu">Urdu</option>
+              <option value="Punjabi">Punjabi</option>
+              <option value="Spanish">Spanish</option>
+              <option value="Polish">Polish</option>
+              <option value="Mandarin Chinese">Mandarin Chinese</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="profHomeType">Home Type</label>
+            <select id="profHomeType">
+              <option value="apartment">Apartment</option>
+              <option value="independent_house">Independent House</option>
+              <option value="drafty_older_home">Drafty / Older Home</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="profArea">Home Area (sq ft)</label>
+            <input id="profArea" type="number" min="150" max="10000" value="1100" />
+          </div>
+          <div class="form-field">
+            <label for="profHeating">Primary Heating</label>
+            <select id="profHeating">
+              <option value="gas_heater">Gas / Central Heater</option>
+              <option value="electric_heat_pump">Electric / Heat Pump</option>
+              <option value="wood_coal_biomass">Wood / Coal / Biomass</option>
+              <option value="none">No Active Heating</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="profCooking">Cooking Fuel</label>
+            <select id="profCooking">
+              <option value="lpg_natural_gas">LPG / Natural Gas</option>
+              <option value="induction_electric">Induction / Electric</option>
+              <option value="biomass_kerosene">Biomass / Kerosene</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="profCommute">Primary Commute</label>
+            <select id="profCommute">
+              <option value="petrol_diesel_car">Petrol / Diesel Car</option>
+              <option value="two_wheeler">Two-Wheeler / Scooter</option>
+              <option value="metro_bus">Metro / Bus Transit</option>
+              <option value="ev_hybrid">EV / Hybrid</option>
+              <option value="walk_cycle">Walk / Cycle</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="profDistance">Daily Commute (km)</label>
+            <input id="profDistance" type="number" min="0" max="250" value="18" />
+          </div>
+          <div class="form-field">
+            <label for="profBudget">Budget Tier</label>
+            <select id="profBudget">
+              <option value="budget_friendly">Budget-Friendly ($5-$40 DIY)</option>
+              <option value="zero_cost_diy">Zero-Cost Hacks Only</option>
+              <option value="full_upgrade">Full Clean-Air Upgrade</option>
+            </select>
+          </div>
+          <div class="form-field checkbox-field">
+            <label>
+              <input id="profHepa" type="checkbox" />
+              <span>Already own a HEPA Air Purifier</span>
+            </label>
+          </div>
+          <div class="form-field full-span">
+            <label>Household Sensitivities</label>
+            <div class="sensitivity-checks">
+              <label><input type="checkbox" name="sens" value="infants_kids" checked /> Infants / Children</label>
+              <label><input type="checkbox" name="sens" value="seniors" checked /> Elderly / Seniors</label>
+              <label><input type="checkbox" name="sens" value="asthma_copd" /> Asthma / Respiratory</label>
+              <label><input type="checkbox" name="sens" value="outdoor_workers" /> Outdoor Commuters</label>
+              <label><input type="checkbox" name="sens" value="pets" /> Pets</label>
+            </div>
+          </div>
+          <div class="form-field full-span">
+            <button type="submit" class="btn btn-primary">Save Profile &amp; Refresh All Recommendations</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- Audio Player Modal / Toast -->
+  <div id="audioPlayerBar" class="audio-bar hidden">
+    <div class="audio-info">
+      <strong id="audioModelLabel">Morning Smog Briefing</strong>
+      <p id="audioScriptPreview" class="muted-text"></p>
+    </div>
+    <audio id="briefingAudio" controls class="hidden"></audio>
+    <button id="stopSpeechBtn" class="btn btn-outline btn-sm">Close</button>
+  </div>
+
+  <!-- Telemetry Drawer Modal -->
+  <div id="telemetryModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="card-header-row">
+        <h3>GenAI Optimization &amp; Routing Telemetry</h3>
+        <button id="closeTelemetryBtn" class="btn btn-ghost btn-sm">&times; Close</button>
+      </div>
+      <div id="telemetryStats" class="kpi-grid"></div>
+      <h4>Recent GenAI Execution Log</h4>
+      <div id="telemetryLog" class="telemetry-log"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
